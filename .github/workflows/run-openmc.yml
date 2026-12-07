@@ -1,0 +1,40 @@
+name: Run OpenMC and Generate Plot
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Conda / Mamba
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          auto-update-conda: true
+          python-version: "3.11"
+          channel-priority: strict
+
+      - name: Install OpenMC and plotting libraries
+        shell: bash -l {0}
+        run: |
+          mamba install -y -c conda-forge openmc matplotlib numpy
+
+      - name: Run neutron simulation script
+        shell: bash -l {0}
+        run: |
+          python neutron_simulation.py
+
+      - name: Commit plot back to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f neutron_spectrum.png
+          git diff --staged --quiet || (git commit -m "Add neutron spectrum plot" && git push)
