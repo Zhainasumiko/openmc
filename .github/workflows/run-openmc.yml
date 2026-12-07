@@ -15,17 +15,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Conda / Mamba
+      - name: Setup Miniconda
         uses: conda-incubator/setup-miniconda@v3
         with:
           auto-update-conda: true
           python-version: "3.11"
+          channels: conda-forge
           channel-priority: strict
 
-      - name: Install OpenMC and plotting libraries
+      - name: Install OpenMC and libraries
         shell: bash -l {0}
         run: |
-          mamba install -y -c conda-forge openmc matplotlib numpy
+          conda install -y -c conda-forge openmc matplotlib numpy pip
+          pip install -q openmc_data
+
+      - name: Download cross sections
+        shell: bash -l {0}
+        run: |
+          python -m openmc_data endfb71 -d /tmp/endfb71
+          XS_FILE=$(find /tmp/endfb71 -name "cross_sections.xml" | head -n 1)
+          echo "OPENMC_CROSS_SECTIONS=$XS_FILE" >> $GITHUB_ENV
 
       - name: Run neutron simulation script
         shell: bash -l {0}
